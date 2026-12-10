@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kivy UI Designer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0f172a; color: #e2e8f0; height: 100vh; overflow: hidden; display: flex; }
+  .sidebar { width: 260px; background: #1e293b; border-right: 1px solid #334155; display: flex; flex-direction: column; z-index: 10; }
+  .sidebar h2 { font-size: 1rem; padding: 12px 16px; border-bottom: 1px solid #334155; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+  .palette { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .palette-item { background: #334155; border: 1px solid #475569; border-radius: 8px; padding: 10px 12px; color: #e2e8f0; font-size: 0.9rem; cursor: grab; user-select: none; display: flex; align-items: center; gap: 10px; }
+  .palette-item:active { cursor: grabbing; background: #475569; }
+  .palette-item .icon { width: 18px; height: 18px; border: 2px solid currentColor; border-radius: 4px; flex-shrink: 0; }
+  .main { flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+  .toolbar { height: 48px; background: #0f172a; border-bottom: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; z-index: 20; }
+  .toolbar-left { display: flex; align-items: center; gap: 14px; }
+  .toolbar button { background: #3b82f6; color: #fff; border: none; border-radius: 6px; padding: 8px 14px; font-size: 0.85rem; cursor: pointer; font-weight: 600; }
+  .toolbar button:hover { background: #2563eb; }
+  .toolbar button.secondary { background: transparent; border: 1px solid #475569; color: #94a3b8; }
+  .toolbar button.secondary:hover { border-color: #94a3b8; color: #e2e8f0; }
+  .canvas-wrap { flex: 1; overflow: auto; background: #0b0c10; position: relative; display: flex; align-items: center; justify-content: center; padding: 40px; }
+  #canvas { position: relative; background: #111827; border: 2px dashed #334155; border-radius: 12px; min-width: 640px; min-height: 480px; cursor: crosshair; }
+  #canvas.empty::after { content: "Arrastra botones aqu\u00ed para dise\u00f1ar tu UI de Kivy"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #475569; font-size: 1.1rem; pointer-events: none; }
+  .widget { position: absolute; background: #3b82f6; color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-size: 0.95rem; cursor: move; user-select: none; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.3); touch-action: none; }
+  .widget.selected { outline: 3px solid #22d3ee; outline-offset: 2px; box-shadow: 0 0 0 4px rgba(34,211,238,0.25); }
+  .widget.handle { cursor: move; }
+  .widget input[type="text"] { all: unset; font: inherit; color: inherit; background: transparent; border: none; width: 100%; text-align: center; }
+  .inspector { width: 320px; background: #1e293b; border-left: 1px solid #334155; display: flex; flex-direction: column; z-index: 10; }
+  .inspector h3 { font-size: 0.85rem; padding: 10px 16px; border-bottom: 1px solid #334155; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+  .inspector-content { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .inspector.empty { align-items: center; justify-content: center; color: #64748b; font-size: 0.9rem; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.03em; }
+  .field input { background: #0f172a; border: 1px solid #475569; border-radius: 6px; color: #e2e8f0; padding: 6px 10px; font-size: 0.9rem; }
+  .field input:focus { outline: none; border-color: #3b82f6; }
+  .field input:invalid { border-color: #ef4444; }
+  .actions { padding: 12px 16px; border-top: 1px solid #334155; display: flex; gap: 10px; }
+  .actions button { flex: 1; padding: 8px 12px; border-radius: 6px; border: none; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+  .actions .gen { background: #10b981; color: #fff; }
+  .actions .gen:hover { background: #059669; }
+  .actions .clear { background: transparent; border: 1px solid #475569; color: #94a3b8; }
+  .actions .clear:hover { border-color: #ef4444; color: #ef4444; }
+  #code { position: fixed; inset: 0; background: #000; z-index: 100; display: none; flex-direction: column; }
+  #code.show { display: flex; }
+  #code pre { flex: 1; overflow: auto; padding: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; line-height: 1.5; color: #e2e8f0; white-space: pre-wrap; word-wrap: break-word; }
+  #code header { padding: 12px 20px; border-bottom: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; background: #1e293b; }
+  #code header .title { font-weight: 600; color: #94a3b8; font-size: 0.85rem; text-transform: uppercase; }
+  #code header button { background: transparent; border: none; color: #ef4444; font-size: 1.2rem; cursor: pointer; line-height: 1; }
+  .hint { font-size: 0.8rem; color: #64748b; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+  <div class="sidebar">
+    <h2>Componentes</h2>
+    <div class="palette">
+      <div class="palette-item" data-type="button" draggable="true">
+        <div class="icon"></div>
+        <span>Button</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <span style="color:#94a3b8;font-size:0.8rem;letter-spacing:0.05em;text-transform:uppercase;">Lienzo</span>
+        <button class="secondary" id="btn-delete">Eliminar seleccionado</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="count" style="color:#94a3b8;font-size:0.8rem;">0 widgets</span>
+        <button class="gen" id="btn-code">Ver c\u00f3digo Kivy</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <div id="canvas" class="empty"></div>
+    </div>
+  </div>
+
+  <div class="inspector">
+    <h3>Propiedades</h3>
+    <div class="inspector-content empty" id="inspector-empty">Selecciona un widget</div>
+    <div class="inspector-content" id="inspector-form" style="display:none;">
+      <div class="field">
+        <label>Texto</label>
+        <input type="text" id="prop-text" maxlength="60">
+      </div>
+      <div class="field">
+        <label>Ancho (px)</label>
+        <input type="number" id="prop-width" min="60" max="600" value="140">
+      </div>
+      <div class="field">
+        <label>Alto (px)</label>
+        <input type="number" id="prop-height" min="30" max="200" value="44">
+      </div>
+      <div class="field">
+        <label>Pos X (px)</label>
+        <input type="number" id="prop-x" min="0">
+      </div>
+      <div class="field">
+        <label>Pos Y (px)</label>
+        <input type="number" id="prop-y" min="0">
+      </div>
+      <p class="hint">Arrastra el widget en el lienzo para reposicionarlo.</p>
+    </div>
+    <div class="actions">
+      <button class="gen" id="btn-gen">Generar c\u00f3digo</button>
+      <button class="clear" id="btn-clear-inspector">Limpiar</button>
+    </div>
+  </div>
+
+  <div id="code">
+    <header>
+      <span class="title">C\u00f3digo Python (Kivy)</span>
+      <button id="btn-close-code">&times;</button>
+    </header>
+    <pre id="code-output"></pre>
+  </div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('canvas');
+  const inspectorEmpty = document.getElementById('inspector-empty');
+  const inspectorForm = document.getElementById('inspector-form');
+  const countEl = document.getElementById('count');
+  const codePanel = document.getElementById('code');
+  const codeOutput = document.getElementById('code-output');
+
+  let widgets = [];
+  let selectedId = null;
+  let dragData = null;
+
+  function nextId(){ return 'w'+Date.now()+Math.floor(Math.random()*1000); }
+
+  function createWidget(type, left, top){
+    const id = nextId();
+    const el = document.createElement('div');
+    el.className = 'widget';
+    el.dataset.id = id;
+    el.dataset.type = type;
+    el.textContent = 'Button';
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+    el.style.width = '140px';
+    el.style.height = '44px';
+    canvas.appendChild(el);
+
+    const w = { id, type, text: 'Button', left, top, width: 140, height: 44 };
+    widgets.push(w);
+    updateCount();
+    select(id, el);
+    return { el, w };
+  }
+
+  function select(id, el){
+    if (selectedId === id) return;
+    document.querySelectorAll('.widget').forEach(w => w.classList.remove('selected'));
+    selectedId = id;
+    if (id) {
+      el.classList.add('selected');
+      showInspector(widgets.find(w => w.id === id));
+    } else {
+      hideInspector();
+    }
+  }
+
+  function showInspector(w){
+    inspectorEmpty.style.display = 'none';
+    inspectorForm.style.display = 'flex';
+    document.getElementById('prop-text').value = w.text;
+    document.getElementById('prop-width').value = w.width;
+    document.getElementById('prop-height').value = w.height;
+    document.getElementById('prop-x').value = w.left;
+    document.getElementById('prop-y').value = w.top;
+    bindInspector(w);
+  }
+
+  function hideInspector(){
+    inspectorEmpty.style.display = 'flex';
+    inspectorForm.style.display = 'none';
+  }
+
+  function bindInspector(w){
+    const inputs = {
+      'prop-text': 'text',
+      'prop-width': 'width',
+      'prop-height': 'height',
+      'prop-x': 'left',
+      'prop-y': 'top'
+    };
+    Object.entries(inputs).forEach(([inputId, key])=>{
+      const input = document.getElementById(inputId);
+      input.oninput = ()=>{
+        let val = input.value;
+        if (['width','height','left','top'].includes(key)) val = Math.max(0, parseInt(val)||0);
+        w[key] = val;
+        applyWidget(w);
+      };
+    });
+  }
+
+  function applyWidget(w){
+    const el = document.querySelector('.widget[data-id="'+w.id+'"]');
+    if (!el) return;
+    el.textContent = w.text;
+    el.style.left = w.left + 'px';
+    el.style.top = w.top + 'px';
+    el.style.width = w.width + 'px';
+    el.style.height = w.height + 'px';
+  }
+
+  function removeSelected(){
+    if (!selectedId) return;
+    widgets = widgets.filter(w => w.id !== selectedId);
+    document.querySelectorAll('.widget[data-id="'+selectedId+'"]').forEach(el => el.remove());
+    selectedId = null;
+    hideInspector();
+    updateCount();
+  }
+
+  function updateCount(){
+    countEl.textContent = widgets.length + ' widget' + (widgets.length !== 1 ? 's' : '');
+    canvas.classList.toggle('empty', widgets.length === 0);
+  }
+
+  // ---- Palette drag ----
+  document.querySelectorAll('.palette-item').forEach(item=>{
+    item.addEventListener('dragstart', e=>{
+      dragData = { type: item.dataset.type, source: 'palette' };
+      e.dataTransfer.setData('text/plain', item.dataset.type);
+      e.dataTransfer.effectAllowed = 'copy';
+      setTimeout(() => item.classList.add('dragging'), 0);
+    });
+    item.addEventListener('dragend', ()=>{
+      item.classList.remove('dragging');
+      dragData = null;
+    });
+  });
+
+  // ---- Canvas drop / drag ----
+  canvas.addEventListener('dragover', e=>{
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  });
+
+  canvas.addEventListener('drop', e=>{
+    e.preventDefault();
+    const type = e.dataTransfer.getData('text/plain') || (dragData && dragData.type);
+    if (!type) return;
+    const rect = canvas.getBoundingClientRect();
+    const left = e.clientX - rect.left - 70;
+    const top = e.clientY - rect.top - 22;
+    createWidget(type, Math.max(0, left), Math.max(0, top));
+    dragData = null;
+  });
+
+  // ---- Widget drag (reposition) ----
+  let draggingWidget = null;
+  let offsetX = 0, offsetY = 0;
+
+  canvas.addEventListener('mousedown', e=>{
+    const widget = e.target.closest('.widget');
+    if (!widget) {
+      select(null);
+      return;
+    }
+    e.preventDefault();
+    const id = widget.dataset.id;
+    select(id, widget);
+    draggingWidget = widget;
+    offsetX = e.clientX - widget.offsetLeft;
+    offsetY = e.clientY - widget.offsetTop;
+    widget.style.cursor = 'grabbing';
+  });
+
+  window.addEventListener('mousemove', e=>{
+    if (!draggingWidget) return;
+    const id = draggingWidget.dataset.id;
+    const w = widgets.find(w => w.id === id);
+    if (!w) return;
+    w.left = e.clientX - canvas.getBoundingClientRect().left - offsetX;
+    w.top = e.clientY - canvas.getBoundingClientRect().top - offsetY;
+    if (w.left < 0) w.left = 0;
+    if (w.top < 0) w.top = 0;
+    applyWidget(w);
+    const inputX = document.getElementById('prop-x');
+    const inputY = document.getElementById('prop-y');
+    if (document.activeElement !== inputX) inputX.value = Math.round(w.left);
+    if (document.activeElement !== inputY) inputY.value = Math.round(w.top);
+  });
+
+  window.addEventListener('mouseup', ()=>{
+    if (draggingWidget) draggingWidget.style.cursor = 'move';
+    draggingWidget = null;
+  });
+
+  // ---- Actions ----
+  document.getElementById('btn-delete').addEventListener('click', removeSelected);
+  document.getElementById('btn-clear-inspector').addEventListener('click', ()=>{
+    widgets = widgets.filter(w => w.id !== selectedId);
+    document.querySelectorAll('.widget[data-id="'+selectedId+'"]').forEach(el => el.remove());
+    selectedId = null;
+    hideInspector();
+    updateCount();
+  });
+  document.getElementById('btn-gen').addEventListener('click', generateCode);
+  document.getElementById('btn-code').addEventListener('click', generateCode);
+  document.getElementById('btn-close-code').addEventListener('click', ()=> codePanel.classList.remove('show'));
+
+  // Inputs en tiempo real
+  document.getElementById('prop-text').addEventListener('input', e=>{
+    if (!selectedId) return;
+    const w = widgets.find(w=>w.id===selectedId);
+    w.text = e.target.value;
+    applyWidget(w);
+  });
+
+  function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function generateCode(){
+    if (widgets.length === 0){
+      codeOutput.textContent = '# No hay widgets en el lienzo.\n';
+      codePanel.classList.add('show');
+      return;
+    }
+    const lines = [];
+    lines.push('from kivy.app import App');
+    lines.push('from kivy.uix.button import Button');
+    lines.push('from kivy.uix.floatlayout import FloatLayout');
+    lines.push('from kivy.core.window import Window');
+    lines.push('');
+    lines.push('class MiApp(App):');
+    lines.push('    def build(self):');
+    lines.push('        layout = FloatLayout()');
+    lines.push('        Window.size = (' + Math.max(640, Math.min(1920, Math.max(...widgets.map(w=>w.left+w.width)) + 40)) + ', ' + Math.max(480, Math.min(1080, Math.max(...widgets.map(w=>w.top+w.height)) + 40)) + ')');
+    for (const w of widgets){
+      lines.push('        btn = Button(');
+      lines.push("            text='" + escapeHtml(w.text) + "',");
+      lines.push('            size_hint=(None, None),');
+      lines.push('            size=(' + w.width + ', ' + w.height + '),');
+      lines.push('            pos=(' + w.left + ', ' + w.top + '),');
+      lines.push('        )');
+      lines.push('        layout.add_widget(btn)');
+    }
+    lines.push('        return layout');
+    lines.push('');
+    lines.push('if __name__ == "__main__":');
+    lines.push('    MiApp().run()');
+    codeOutput.textContent = lines.join('\n');
+    codePanel.classList.add('show');
+  }
+})();
+</script>
+
+</body>
+</html>
