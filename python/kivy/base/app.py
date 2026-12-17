@@ -13,7 +13,7 @@ class MainScreen(Screen):
 
 class Screen2(Screen):
     def saludar(self):
-        anim = Animation(x=100, y=100) +  Animation(x=100, y=100)
+        anim = Animation(size=(80, 80))
         anim.start(self.ids.texto_screen)
 
 
